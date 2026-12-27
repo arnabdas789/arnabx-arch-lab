@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>ArnabX Arch Lab | System Design Simulator</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+    body{background:#050811;color:#f8fafc;padding:1.5rem;max-width:1150px;margin:auto}
+    header{margin-bottom:1.5rem;border-bottom:1px solid #1e293b;padding-bottom:1rem}
+    h1{color:#818cf8;font-size:1.8rem} p{color:#94a3b8;font-size:0.9rem;margin-top:0.3rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem}
+    .card{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:1.3rem}
+    h2{color:#38bdf8;font-size:1.1rem;margin-bottom:0.6rem}
+    .nodes{display:flex;gap:0.5rem;margin:0.8rem 0}
+    .node{flex:1;padding:0.7rem;border-radius:8px;text-align:center;font-size:0.8rem;font-weight:bold;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#a7f3d0}
+    .node.down{border-color:#ef4444;background:#450a0a;color:#fca5a5}
+    button,input{width:100%;padding:0.65rem;margin-top:0.5rem;border-radius:8px;border:1px solid #334155;background:#050811;color:#fff;font-size:0.88rem}
+    button{background:#4f46e5;border:none;font-weight:bold;cursor:pointer}
+    .out{margin-top:0.8rem;padding:0.75rem;background:#050811;border-radius:8px;font-size:0.84rem;color:#c7d2fe;border:1px solid #1e293b;line-height:1.5}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏗️ ArnabX Arch Lab</h1>
+    <p>Interactive Load Balancer Simulator · Token Bucket Rate Limiter · Cache Latency Estimator</p>
+  </header>
+  <div class="grid">
+    <div class="card">
+      <h2>⚖️ Load Balancer & Failover</h2>
+      <p style="font-size:0.8rem;margin:0">Tap a server node to toggle Healthy / Offline:</p>
+      <div class="nodes">
+        <div class="node" id="n0" onclick="tog(0)">Node-1<br>🟢 UP</div>
+        <div class="node" id="n1" onclick="tog(1)">Node-2<br>🟢 UP</div>
+        <div class="node" id="n2" onclick="tog(2)">Node-3<br>🟢 UP</div>
+      </div>
+      <button onclick="routeReq()">Send Incoming Request</button>
+      <div class="out" id="lbOut">Ready to route traffic...</div>
+    </div>
+    <div class="card">
+      <h2>🚦 Token Bucket Rate Limiter</h2>
+      <div class="out" id="rlStats">Tokens Available: 5 / 5 (Refills 1/sec)</div>
+      <button onclick="fireApi()">Fire Burst API Request</button>
+      <div class="out" id="rlOut">Click to test rate limiting...</div>
+    </div>
+    <div class="card">
+      <h2>⚡ Cache Hit Ratio Estimator</h2>
+      <label style="font-size:0.85rem">Cache Hit Rate: <b id="hitVal">85%</b></label>
+      <input type="range" min="0" max="100" value="85" oninput="calcCache(this.value)">
+      <div class="out" id="cacheOut"></div>
+    </div>
+  </div>
+  <script>
+    let up = [true, true, true], rr = 0;
+    function tog(i){
+      up[i] = !up[i];
+      const el = document.getElementById('n'+i);
+      el.className = up[i] ? 'node' : 'node down';
+      el.innerHTML = `Node-${i+1}<br>${up[i]?'🟢 UP':'🔴 DOWN'}`;
+    }
+    function routeReq(){
+      const alive = up.map((v,i)=>v?i:-1).filter(i=>i!==-1);
+      if(!alive.length){ lbOut.textContent = '❌ 503 Service Unavailable — All nodes offline!'; return; }
+      const pick = alive[rr % alive.length]; rr++;
+      lbOut.textContent = `✅ Routed via Round-Robin → Node-${pick+1} (200 OK)`;
+    }
+    let tokens = 5;
+    setInterval(()=>{ if(tokens < 5){ tokens++; rlStats.textContent = `Tokens Available: ${tokens} / 5 (Refills 1/sec)`; } }, 1000);
+    function fireApi(){
+      if(tokens > 0){
+        tokens--; rlStats.textContent = `Tokens Available: ${tokens} / 5 (Refills 1/sec)`;
+        rlOut.textContent = `🟢 200 OK — Request accepted (${tokens} tokens left)`;
+      } else {
+        rlOut.textContent = '🛑 429 Too Many Requests — Rate limit exceeded!';
+      }
+    }
+    function calcCache(pct){
+      hitVal.textContent = pct + '%';
+      const avgMs = Math.round((pct/100)*5 + ((100-pct)/100)*180);
+      cacheOut.innerHTML = `<b>Avg Latency:</b> ${avgMs} ms (vs 180 ms uncached)<br><b>DB Load Saved:</b> ${pct}% fewer queries`;
+    } calcCache(85);
+  </script>
+</body>
+</html>
