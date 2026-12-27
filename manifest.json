@@ -1,9 +1,8 @@
 {
-  "name": "ArnabX Arch Lab",
+  "name": "Arch Lab",
   "short_name": "Arch Lab",
-  "description": "Interactive System Design, Load Balancer & Rate Limiter Simulator",
-  "start_url": "./",
+  "start_url": ".",
   "display": "standalone",
-  "background_color": "#050811",
+  "background_color": "#0f172a",
   "theme_color": "#38bdf8"
 }
